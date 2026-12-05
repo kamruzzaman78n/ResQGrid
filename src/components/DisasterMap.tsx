@@ -135,7 +135,7 @@ interface RouteSummaryState {
 
 const BANGLADESH_LOCATIONS = BANGLADESH_PRESET_LOCATIONS;
 
-type GoogleMapStyle = 'hybrid' | 'satellite' | 'roadmap' | 'terrain';
+type GoogleMapStyle = 'satellite' | 'roadmap' | 'terrain';
 
 interface AdvancedMarkerWithRefProps extends AdvancedMarkerProps {
   onMarkerClick: (marker: google.maps.marker.AdvancedMarkerElement) => void;
@@ -332,7 +332,7 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
     externalLocation?.presetId || (externalLocation && !externalLocation.isDeviceGps ? 'custom' : 'live')
   );
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
-  const [mapStyle, setMapStyle] = useState<GoogleMapStyle>('hybrid');
+  const [mapStyle, setMapStyle] = useState<GoogleMapStyle>('roadmap');
   const [viewInfo, setViewInfo] = useState({
     lat: externalLocation?.lat ?? 23.685,
     lng: externalLocation?.lng ?? 90.3563,
@@ -1511,27 +1511,6 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
             <option value="Storm">কালবৈশাখী / ঝড়</option>
           </select>
 
-          <select
-            value={mapStyle}
-            onChange={(e) => setMapStyle(e.target.value as GoogleMapStyle)}
-            aria-label="গুগল ম্যাপের ধরন"
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120] px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus:border-[#12B8A6] focus:outline-none"
-          >
-            {hasApiKey ? (
-              <>
-                <option value="hybrid">গুগল স্যাটেলাইট + ভবন ও নাম</option>
-                <option value="satellite">শুধু স্যাটেলাইট</option>
-                <option value="roadmap">রাস্তার ম্যাপ</option>
-                <option value="terrain">ভূ-প্রকৃতি</option>
-              </>
-            ) : (
-              <>
-                <option value="roadmap">রাস্তার ম্যাপ (OpenStreetMap)</option>
-                <option value="terrain">ভূ-প্রকৃতি (OpenTopoMap)</option>
-              </>
-            )}
-          </select>
-
           <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden">
             <button
               type="button"
@@ -2117,6 +2096,32 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
             )}
           </GoogleMap>
         )}
+
+        <div
+          role="group"
+          aria-label="ম্যাপের ধরন"
+          className="absolute bottom-3 right-3 z-[1100] inline-flex overflow-hidden rounded-lg border border-slate-200 bg-white/95 p-1 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-[#0B1120]/95"
+        >
+          {([
+            ['roadmap', 'ডিফল্ট'],
+            ['satellite', 'স্যাটেলাইট'],
+            ['terrain', 'ভূ-প্রকৃতি'],
+          ] as const).map(([style, label]) => (
+            <button
+              key={style}
+              type="button"
+              aria-pressed={mapStyle === style}
+              onClick={() => setMapStyle(style)}
+              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mapStyle === style
+                  ? 'bg-[#12B8A6] text-[#0B1120]'
+                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
         {/* Active Driving Route Floating Bar */}
         {activeRoute && (

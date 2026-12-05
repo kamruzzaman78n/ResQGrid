@@ -362,7 +362,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="relative h-full min-h-[280px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#111B2E] overflow-hidden">
               {!heroImgFailed ? (
                 <img
-                  src="/src/assets/images/hero_command_center_1796381826169.jpg"
+                  src={`${import.meta.env.BASE_URL}src/assets/images/hero_command_center_1796381826169.jpg`}
                   alt="ResQGrid আঞ্চলিক জরুরি দুর্যোগ সমন্বয় কমান্ড সেন্টার"
                   referrerPolicy="no-referrer"
                   onError={() => setHeroImgFailed(true)}
@@ -497,7 +497,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
             <div className="min-h-[220px] bg-[#172338]">
               <img
-                src="/src/assets/images/feature_field_response_1796381823828.jpg"
+                src={`${import.meta.env.BASE_URL}src/assets/images/feature_field_response_1796381823828.jpg`}
                 alt="জরুরি খাদ্য ও চিকিৎসা সামগ্রী প্রস্তুত করছেন মানবিক সমন্বয়কারীরা"
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
@@ -665,7 +665,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-[#111B2E]">
             <img
-              src="/src/assets/images/feature_shelter_network_1796381824824.jpg"
+              src={`${import.meta.env.BASE_URL}src/assets/images/feature_shelter_network_1796381824824.jpg`}
               alt="পরিচ্ছন্ন আশ্রয়কেন্দ্র যেখানে বিশুদ্ধ পানি ও প্রাথমিক চিকিৎসা সুবিধা রয়েছে"
               referrerPolicy="no-referrer"
               className="h-72 w-full object-cover"
@@ -802,7 +802,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111B2E] p-6 sm:p-8">
             <div className="flex items-center gap-4">
               <img
-                src="/src/assets/images/avatar_director_1796381825479.jpg"
+                src={`${import.meta.env.BASE_URL}src/assets/images/avatar_director_1796381825479.jpg`}
                 alt="ডা. রাফিয়া আহমেদ, আঞ্চলিক জরুরি অপারেশনস উপদেষ্টা"
                 referrerPolicy="no-referrer"
                 className="h-16 w-16 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"

@@ -16,7 +16,7 @@ interface LeafletMapFallbackProps {
   zoom: number;
   cameraTarget: { lat: number; lng: number; zoom: number; seq: number };
   zoomControlState: { seq: number; delta: number };
-  mapStyle: 'hybrid' | 'satellite' | 'roadmap' | 'terrain';
+  mapStyle: 'satellite' | 'roadmap' | 'terrain';
   disasters: Disaster[];
   areas: DisasterArea[];
   incidents: Incident[];
@@ -44,6 +44,31 @@ interface LeafletMapFallbackProps {
 
 function isValidPoint(lat: number, lng: number): boolean {
   return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+}
+
+function createBaseTileLayer(mapStyle: 'satellite' | 'roadmap' | 'terrain'): L.TileLayer {
+  const tileOptions = {
+    roadmap: {
+      url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    },
+    satellite: {
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      maxZoom: 19,
+      attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    },
+    terrain: {
+      url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+      maxZoom: 17,
+      attribution: '&copy; OpenStreetMap contributors, SRTM | Map style: OpenTopoMap',
+    },
+  }[mapStyle];
+
+  return L.tileLayer(tileOptions.url, {
+    maxZoom: tileOptions.maxZoom,
+    attribution: tileOptions.attribution,
+  });
 }
 
 function addMarker(
@@ -151,18 +176,7 @@ export function LeafletMapFallback({
       [center.lat, center.lng],
       zoom
     );
-    const tiles = L.tileLayer(
-      mapStyle === 'terrain'
-        ? 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      {
-        maxZoom: mapStyle === 'terrain' ? 17 : 19,
-        attribution:
-          mapStyle === 'terrain'
-            ? '&copy; OpenStreetMap contributors, SRTM | Map style: OpenTopoMap'
-            : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }
-    ).addTo(map);
+    createBaseTileLayer(mapStyle).addTo(map);
     const markers = L.layerGroup().addTo(map);
     mapRef.current = map;
     markersRef.current = markers;
@@ -192,18 +206,7 @@ export function LeafletMapFallback({
     map.eachLayer((layer) => {
       if (layer instanceof L.TileLayer) map.removeLayer(layer);
     });
-    L.tileLayer(
-      mapStyle === 'terrain'
-        ? 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      {
-        maxZoom: mapStyle === 'terrain' ? 17 : 19,
-        attribution:
-          mapStyle === 'terrain'
-            ? '&copy; OpenStreetMap contributors, SRTM | Map style: OpenTopoMap'
-            : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }
-    ).addTo(map);
+    createBaseTileLayer(mapStyle).addTo(map);
   }, [mapStyle]);
 
   useEffect(() => {
@@ -343,7 +346,10 @@ export function LeafletMapFallback({
     <div className="relative h-full w-full">
       <div ref={containerRef} className="h-full w-full min-h-[340px]" />
       <div className="absolute left-3 top-3 z-[1000] max-w-[min(90%,420px)] rounded-md bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow">
-        <div>OpenStreetMap · বাড়িঘরের footprint দেখতে জুম করুন</div>
+        <div>
+          {mapStyle === 'satellite' ? 'স্যাটেলাইট ·' : mapStyle === 'terrain' ? 'OpenTopoMap ·' : 'OpenStreetMap ·'}{' '}
+          বাড়িঘরের footprint দেখতে জুম করুন
+        </div>
         {nearbyStatus === 'loading' && <div className="mt-1">১০ কিমির মধ্যে হাসপাতাল ও থানা খোঁজা হচ্ছে…</div>}
         {nearbyStatus === 'loaded' && liveLocation && (
           <div className="mt-1">

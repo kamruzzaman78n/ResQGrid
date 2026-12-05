@@ -5,8 +5,11 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+const base = process.env.GITHUB_ACTIONS === 'true' ? '/ResQGrid/' : '/';
+
 export default defineConfig(() => {
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -21,30 +24,30 @@ export default defineConfig(() => {
           'offline.html',
         ],
         manifest: {
-          id: '/',
+          id: base,
           name: 'ResQGrid',
           short_name: 'ResQGrid',
           description: 'বাংলাদেশের জন্য বুদ্ধিমান দুর্যোগ ব্যবস্থাপনা, সিমুলেশন ও জরুরি ত্রাণ সমন্বয় প্ল্যাটফর্ম।',
           theme_color: '#0B1120',
           background_color: '#0B1120',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: `${base}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${base}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: `${base}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -53,7 +56,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallback: '/index.html',
+          navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
