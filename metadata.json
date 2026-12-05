@@ -1,0 +1,6 @@
+{
+  "name": "ResQGrid",
+  "description": "Intelligent Disaster Response, Simulation & Coordination Platform — Intelligence. Coordination. Resilience.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
