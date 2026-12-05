@@ -12,6 +12,7 @@ import {
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
 import type { AdvancedMarkerProps } from '@vis.gl/react-google-maps';
+import { LeafletMapFallback } from './LeafletMapFallback';
 import {
   AlertTriangle,
   Building2,
@@ -1514,10 +1515,19 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
             aria-label="গুগল ম্যাপের ধরন"
             className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1120] px-2.5 py-1.5 text-xs font-medium text-slate-900 dark:text-slate-100 focus:border-[#12B8A6] focus:outline-none"
           >
-            <option value="hybrid">গুগল স্যাটেলাইট + ভবন ও নাম</option>
-            <option value="satellite">শুধু স্যাটেলাইট</option>
-            <option value="roadmap">রাস্তার ম্যাপ</option>
-            <option value="terrain">ভূ-প্রকৃতি</option>
+            {hasApiKey ? (
+              <>
+                <option value="hybrid">গুগল স্যাটেলাইট + ভবন ও নাম</option>
+                <option value="satellite">শুধু স্যাটেলাইট</option>
+                <option value="roadmap">রাস্তার ম্যাপ</option>
+                <option value="terrain">ভূ-প্রকৃতি</option>
+              </>
+            ) : (
+              <>
+                <option value="roadmap">রাস্তার ম্যাপ (OpenStreetMap)</option>
+                <option value="terrain">ভূ-প্রকৃতি (OpenTopoMap)</option>
+              </>
+            )}
           </select>
 
           <div className="inline-flex items-center rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden">
@@ -1596,12 +1606,41 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
         </span>
       </div>
 
-      {/* Google Maps Viewport (explicit height prevents 0x0 collapse) */}
+      {/* Keep a usable map visible even when the optional Google Maps key is absent. */}
       <div className={`relative w-full ${heightClass} min-h-[340px] bg-[#0B1120]`}>
         {!hasApiKey ? (
-          <div className="flex h-full items-center justify-center p-6 text-center text-sm text-slate-300">
-            গুগল ম্যাপস API কী কনফিগার করা নেই। গুগল ম্যাপ লোড করতে <code className="mx-1 font-mono">VITE_GOOGLE_MAPS_API_KEY</code> যুক্ত করুন।
-          </div>
+          <LeafletMapFallback
+            center={viewInfo}
+            zoom={viewInfo.zoom}
+            cameraTarget={cameraTarget}
+            zoomControlState={zoomControlState}
+            mapStyle={mapStyle}
+            disasters={filteredDisasters}
+            areas={areas}
+            incidents={filteredIncidents}
+            shelters={filteredShelters}
+            hospitals={hospitalRangeAnalysis.hospitalsInActiveBand}
+            refuges={liveLocation?.nearbyRefuges || []}
+            resourceHubs={resourceHubs}
+            volunteerZones={volunteerZones}
+            liveLocation={liveLocation}
+            layers={layers}
+            onCameraUpdate={(lat, lng, zoom) => setViewInfo({ lat, lng, zoom })}
+            onMapClick={(lat, lng) => {
+              const placeName = 'নির্বাচিত স্থান';
+              commitLiveLocation({
+                lat,
+                lng,
+                accuracy: 30,
+                placeName,
+                address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+                isDeviceGps: false,
+                nearbyPlaces: [],
+                nearbyRefuges: [],
+                nearbyHospitals: [],
+              });
+            }}
+          />
         ) : apiStatus === APILoadingStatus.FAILED ? (
           <div className="flex h-full items-center justify-center p-6 text-center text-sm text-amber-300">
             এই মুহূর্তে গুগল ম্যাপ লোড করা সম্ভব হচ্ছে না। ইন্টারনেট সংযোগ বা API কী যাচাই করুন।
