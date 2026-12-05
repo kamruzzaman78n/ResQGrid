@@ -30,7 +30,23 @@ ResQGrid runs as a full-stack web application and installable Progressive Web Ap
 
 ---
 
-## 3. MySQL / XAMPP Deployment Notes
+## 3. Deploy the Full App to Render
+
+GitHub Pages only hosts static files and cannot run ResQGrid's Express API. To deploy the frontend and backend together:
+
+1. In the [Render Dashboard](https://dashboard.render.com/), choose **New > Web Service** and connect `kamruzzaman78n/ResQGrid` on the `main` branch.
+2. Select the **Node** runtime and enter:
+   - **Build Command:** `npm install --legacy-peer-deps && npm run build`
+   - **Start Command:** `npm start`
+3. Add `GEMINI_API_KEY` as an environment variable if you want to enable Gemini-powered features. `ADMIN_PASSCODE` is optional.
+4. Create the web service. Render supplies `PORT` automatically; the server listens on it.
+5. For persistent SQLite data, use a paid web-service instance and attach a persistent disk mounted at `/var/data`. Set `RESQGRID_DB_PATH` to `/var/data/resqgrid.db`. Without a persistent disk, SQLite data is temporary and can be lost when the service restarts, spins down, or deploys.
+
+Render's free web services do not support persistent disks and may spin down while idle. Use them for a temporary preview, not for retaining user accounts or submitted data.
+
+---
+
+## 4. MySQL / XAMPP Deployment Notes
 
 If migrating the database layer to a standalone MySQL 8+ / MariaDB server (e.g. XAMPP):
 1. Start **MySQL** in the XAMPP Control Panel and open **phpMyAdmin** (or `mysql` CLI).
@@ -39,7 +55,7 @@ If migrating the database layer to a standalone MySQL 8+ / MariaDB server (e.g. 
 
 ---
 
-## 4. PWA Installation Instructions
+## 5. PWA Installation Instructions
 
 ### Windows & macOS (Google Chrome / Microsoft Edge)
 1. Open ResQGrid over HTTPS (or `localhost`).
@@ -61,7 +77,7 @@ If migrating the database layer to a standalone MySQL 8+ / MariaDB server (e.g. 
 
 ---
 
-## 5. Verification Checklist
+## 6. Verification Checklist
 
 - [ ] **First-Run Admin & Auth**: Claim Super Admin or register General User / Volunteer / Relief Organization / Disaster Authority accounts; confirm password hashing and role redirection.
 - [ ] **RBAC & Verification**: Verify pending Disaster Authorities and Relief Organizations from the Super Admin dashboard; confirm unverified accounts cannot perform restricted approvals.

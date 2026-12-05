@@ -3,11 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const dataDir = path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
-}
-
-const dbPath = path.join(dataDir, 'resqgrid.db');
+const dbPath = path.resolve(process.env.RESQGRID_DB_PATH || path.join(dataDir, 'resqgrid.db'));
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 export const db = new DatabaseSync(dbPath);
 
 db.exec('PRAGMA foreign_keys = ON;');

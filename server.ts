@@ -9,7 +9,10 @@ async function startServer() {
   initDatabase();
 
   const app = express();
-  const PORT = 3000;
+  const port = Number(process.env.PORT || 3000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid PORT value: ${process.env.PORT}`);
+  }
 
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '4mb' }));
@@ -120,8 +123,8 @@ export class ErrorOverlay extends (typeof HTMLElement !== 'undefined' ? HTMLElem
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`ResQGrid server listening on http://localhost:${PORT}`);
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`ResQGrid server listening on port ${port}`);
   });
 }
 
