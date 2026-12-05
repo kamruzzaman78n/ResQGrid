@@ -336,12 +336,12 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
   const [viewInfo, setViewInfo] = useState({
     lat: externalLocation?.lat ?? 23.685,
     lng: externalLocation?.lng ?? 90.3563,
-    zoom: externalLocation ? (externalLocation.isDeviceGps ? 16 : 13) : 7,
+    zoom: externalLocation ? 16 : 7,
   });
   const [cameraTarget, setCameraTarget] = useState({
     lat: externalLocation?.lat ?? 23.685,
     lng: externalLocation?.lng ?? 90.3563,
-    zoom: externalLocation ? (externalLocation.isDeviceGps ? 16 : 13) : 7,
+    zoom: externalLocation ? 16 : 7,
     seq: externalLocation ? 1 : 0,
   });
   const [zoomControlState, setZoomControlState] = useState({ seq: 0, delta: 0 });
@@ -381,7 +381,9 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
     shelters: true,
     govHospitals: true,
     privateHospitals: true,
+    nearbyHospitals: true,
     refuges: true,
+    policeStations: true,
     resources: true,
     volunteers: true,
   });
@@ -674,7 +676,7 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
     flyToLocation(
       externalLocation.lat,
       externalLocation.lng,
-      externalLocation.isDeviceGps ? 16 : 13
+      16
     );
   }, [externalLocation, flyToLocation]);
 
@@ -1098,7 +1100,7 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
     const match = BANGLADESH_LOCATIONS.find((p) => p.id === placeId);
     if (match) {
       setGpsErrorMsg(null);
-      flyToLocation(match.lat, match.lng, match.zoom);
+      flyToLocation(match.lat, match.lng, match.id === 'overview' ? match.zoom : Math.max(match.zoom, 16));
       if (placeId !== 'overview') {
         const resolved = await resolveGooglePlacesAtCoords(match.lat, match.lng);
         commitLiveLocation({
@@ -1574,6 +1576,8 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
               ['shelters', 'আশ্রয়কেন্দ্র', '#22C55E'],
               ['govHospitals', 'সরকারি হাসপাতাল', '#0284C7'],
               ['privateHospitals', 'বেসরকারি হাসপাতাল', '#9333EA'],
+              ['nearbyHospitals', 'কাছের হাসপাতাল', '#0369A1'],
+              ['policeStations', 'থানা', '#DC2626'],
               ['refuges', 'সম্ভাব্য আশ্রয়স্থল', '#10B981'],
               ['disasters', 'দুর্যোগ', '#EF4444'],
               ['incidents', 'ঘটনা', '#F59E0B'],
@@ -1628,6 +1632,7 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
             onCameraUpdate={(lat, lng, zoom) => setViewInfo({ lat, lng, zoom })}
             onMapClick={(lat, lng) => {
               const placeName = 'নির্বাচিত স্থান';
+              flyToLocation(lat, lng, 16);
               commitLiveLocation({
                 lat,
                 lng,

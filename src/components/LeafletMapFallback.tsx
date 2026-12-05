@@ -1,8 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Disaster, DisasterArea, Incident, ResourceHub, Shelter, VolunteerZone } from '../types';
 import type { NearbyHospitalPlace, NearbyRefugePlace } from '../lib/location';
+import { formatDistanceBn, haversineKm } from '../lib/location';
+import { formatBnNumber } from '../lib/bnLabels';
+import {
+  fetchNearbyOsmFacilities,
+  NEARBY_FACILITY_RADIUS_METERS,
+  type NearbyOsmFacility,
+} from '../lib/openStreetMap';
 
 interface LeafletMapFallbackProps {
   center: { lat: number; lng: number };
@@ -25,7 +32,9 @@ interface LeafletMapFallbackProps {
     shelters: boolean;
     govHospitals: boolean;
     privateHospitals: boolean;
+    nearbyHospitals: boolean;
     refuges: boolean;
+    policeStations: boolean;
     resources: boolean;
     volunteers: boolean;
   };
@@ -85,8 +94,54 @@ export function LeafletMapFallback({
   const markersRef = useRef<L.LayerGroup | null>(null);
   const onCameraUpdateRef = useRef(onCameraUpdate);
   const onMapClickRef = useRef(onMapClick);
+  const lastLoadedNearbyLocationRef = useRef<{ lat: number; lng: number } | null>(null);
+  const [nearbyFacilities, setNearbyFacilities] = useState<NearbyOsmFacility[]>([]);
+  const [nearbyStatus, setNearbyStatus] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
+  const [nearbyRetrySequence, setNearbyRetrySequence] = useState(0);
   onCameraUpdateRef.current = onCameraUpdate;
   onMapClickRef.current = onMapClick;
+
+  useEffect(() => {
+    if (!liveLocation) {
+      setNearbyFacilities([]);
+      setNearbyStatus('idle');
+      setNearbyError(null);
+      lastLoadedNearbyLocationRef.current = null;
+      return;
+    }
+
+    const lastLoaded = lastLoadedNearbyLocationRef.current;
+    if (
+      lastLoaded &&
+      haversineKm(lastLoaded.lat, lastLoaded.lng, liveLocation.lat, liveLocation.lng) < 0.25
+    ) {
+      setNearbyStatus('loaded');
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setNearbyStatus('loading');
+      setNearbyError(null);
+      void fetchNearbyOsmFacilities(liveLocation.lat, liveLocation.lng, controller.signal)
+        .then((facilities) => {
+          lastLoadedNearbyLocationRef.current = { lat: liveLocation.lat, lng: liveLocation.lng };
+          setNearbyFacilities(facilities);
+          setNearbyStatus('loaded');
+        })
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          setNearbyError(error instanceof Error ? error.message : 'OpenStreetMap nearby search failed.');
+          setNearbyStatus('error');
+        });
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [liveLocation?.lat, liveLocation?.lng, nearbyRetrySequence]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -219,6 +274,42 @@ export function LeafletMapFallback({
         );
       }
     }
+    if (layers.nearbyHospitals) {
+      for (const facility of nearbyFacilities) {
+        if (facility.category === 'police') continue;
+        const distance = liveLocation
+          ? haversineKm(liveLocation.lat, liveLocation.lng, facility.lat, facility.lng)
+          : 0;
+        const distanceLabel = liveLocation ? ` · ${formatDistanceBn(distance)} দূরে` : '';
+        addMarker(
+          markers,
+          facility.lat,
+          facility.lng,
+          facility.category === 'hospital' ? '#0369A1' : '#0EA5E9',
+          '+',
+          facility.name,
+          `${facility.category === 'hospital' ? 'হাসপাতাল' : 'ক্লিনিক'} · ${facility.address}${distanceLabel}`
+        );
+      }
+    }
+    if (layers.policeStations) {
+      for (const facility of nearbyFacilities) {
+        if (facility.category !== 'police') continue;
+        const distance = liveLocation
+          ? haversineKm(liveLocation.lat, liveLocation.lng, facility.lat, facility.lng)
+          : 0;
+        const distanceLabel = liveLocation ? ` · ${formatDistanceBn(distance)} দূরে` : '';
+        addMarker(
+          markers,
+          facility.lat,
+          facility.lng,
+          '#DC2626',
+          'থ',
+          facility.name,
+          `থানা · ${facility.address}${distanceLabel}`
+        );
+      }
+    }
     if (layers.refuges) {
       for (const refuge of refuges) {
         addMarker(markers, refuge.lat, refuge.lng, '#10B981', 'R', refuge.name, refuge.address);
@@ -240,6 +331,7 @@ export function LeafletMapFallback({
     incidents,
     shelters,
     hospitals,
+    nearbyFacilities,
     refuges,
     resourceHubs,
     volunteerZones,
@@ -250,8 +342,36 @@ export function LeafletMapFallback({
   return (
     <div className="relative h-full w-full">
       <div ref={containerRef} className="h-full w-full min-h-[340px]" />
-      <div className="pointer-events-none absolute right-3 top-3 z-[1000] rounded-md bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-700 shadow">
-        OpenStreetMap
+      <div className="absolute left-3 top-3 z-[1000] max-w-[min(90%,420px)] rounded-md bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow">
+        <div>OpenStreetMap · বাড়িঘরের footprint দেখতে জুম করুন</div>
+        {nearbyStatus === 'loading' && <div className="mt-1">১০ কিমির মধ্যে হাসপাতাল ও থানা খোঁজা হচ্ছে…</div>}
+        {nearbyStatus === 'loaded' && liveLocation && (
+          <div className="mt-1">
+            {formatBnNumber(nearbyFacilities.filter((facility) => facility.category !== 'police').length)} চিকিৎসাকেন্দ্র
+            {' · '}
+            {formatBnNumber(nearbyFacilities.filter((facility) => facility.category === 'police').length)} থানা
+            {' · '}
+            {formatBnNumber(NEARBY_FACILITY_RADIUS_METERS / 1000)} কিমি
+          </div>
+        )}
+        {nearbyStatus === 'idle' && !liveLocation && (
+          <div className="mt-1">কাছের হাসপাতাল ও থানা দেখতে GPS চালু করুন বা map-এ আপনার জায়গায় click করুন।</div>
+        )}
+        {nearbyStatus === 'error' && (
+          <div className="mt-1 flex items-center gap-2 text-red-700">
+            <span>{nearbyError || 'কাছের জায়গার তথ্য লোড হয়নি।'}</span>
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                lastLoadedNearbyLocationRef.current = null;
+                setNearbyRetrySequence((value) => value + 1);
+              }}
+            >
+              আবার চেষ্টা
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

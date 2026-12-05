@@ -7,6 +7,8 @@ ResQGrid runs as a full-stack web application and installable Progressive Web Ap
 - **Backend**: Node.js + Express (`server.ts`), modular API routes (`/api/*`), `node:sqlite` relational persistence across 19 normalized tables (`data/resqgrid.db`), and server-side `@google/genai` Gemini integration.
 - **Portable MySQL Schema**: A complete MySQL 8.0+ DDL script matching all 19 tables is provided in `database/resqgrid_mysql.sql`.
 
+When `VITE_GOOGLE_MAPS_API_KEY` is not configured, the map uses OpenStreetMap tiles, which show building footprints where mapped at close zoom levels. After a user selects or shares a location, the fallback map queries OpenStreetMap's public Overpass service for mapped hospitals and police stations within 10 km. This sends the selected coordinates to that service; OpenStreetMap coverage is community-maintained and may omit buildings or facilities. Google Places search still requires a Google Maps API key.
+
 ---
 
 ## 2. Local Development Setup
